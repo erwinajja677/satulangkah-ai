@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SatuLangkah AI — Belajar Satu Langkah Sekali Jalan</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--acc:#38bdf8;--acc2:#a78bfa;--txt:#f1f5f9;--mut:#94a3b8;--ok:#34d399;--bad:#f87171}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:linear-gradient(160deg,#0f172a,#1e1b4b);color:var(--txt);min-height:100vh}
+header{padding:28px 20px 8px;text-align:center}h1{margin:0;font-size:34px}h1 span{color:var(--acc)}
+.sub{color:var(--mut);margin:8px auto;max-width:640px}
+main{max-width:900px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid #334155;border-radius:16px;padding:18px;margin:14px 0}
+label{font-weight:600;display:block;margin:10px 0 6px}
+textarea,input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:var(--txt);font-size:15px}
+textarea{min-height:130px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:160px}
+button{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#0f172a;font-weight:700;border:0;padding:13px 20px;border-radius:12px;cursor:pointer;font-size:16px;margin-top:14px}
+button.ghost{background:#334155;color:var(--txt)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.tab{padding:8px 14px;border-radius:999px;background:#334155;cursor:pointer;border:0;color:var(--txt);font-size:14px;margin:0}
+.tab.on{background:var(--acc);color:#0f172a;font-weight:700}
+.out{white-space:pre-wrap;line-height:1.65;background:#0f172a;border-radius:12px;padding:16px;min-height:80px}
+.flash{perspective:800px;margin:10px 0}.flash-in{background:linear-gradient(135deg,#164e63,#4c1d95);border-radius:14px;padding:26px;text-align:center;font-size:18px;min-height:110px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.q{margin:14px 0}.opt{display:block;width:100%;text-align:left;background:#334155;color:var(--txt);font-weight:400;margin:6px 0;padding:11px}
+.opt.right{background:var(--ok);color:#064e3b}.opt.wrong{background:var(--bad);color:#450a0a}
+small{color:var(--mut)}footer{text-align:center;color:var(--mut);padding:20px;font-size:13px}
+.badge{display:inline-block;background:#164e63;color:#7dd3fc;padding:3px 10px;border-radius:999px;font-size:12px}
+</style></head><body>
+<header><h1>Satu<span>Langkah</span> AI 🎓</h1>
+<p class="sub">Tempel materi pelajaranmu. AI mengubahnya jadi ringkasan, flashcard, dan kuis — satu langkah kecil setiap hari, tanpa bingung mulai dari mana.</p>
+<span class="badge">ConstructEd 2026</span> <span class="badge">Gratis • Tanpa daftar</span></header>
+<main>
+<div class="card">
+<label>1️⃣ Tempel materi / catatan pelajaran</label>
+<textarea id="materi" placeholder="Contoh: Fotosintesis adalah proses tumbuhan membuat makanan menggunakan cahaya matahari, air, dan karbon dioksida...">Fotosintesis adalah proses tumbuhan hijau membuat makanan sendiri menggunakan cahaya matahari, air dari tanah, dan karbon dioksida dari udara. Hasil fotosintesis adalah glukosa sebagai sumber energi dan oksigen yang dilepas ke udara. Klorofil di daun menangkap cahaya matahari sehingga daun tampak hijau. Tanpa fotosintesis, hampir semua makhluk hidup kekurangan makanan dan oksigen.</textarea>
+<div class="row">
+<div><label>Tingkat</label><select id="level"><option>SD</option><option selected>SMP</option><option>SMA</option><option>Kuliah</option></select></div>
+<div><label>Gaya penjelasan</label><select id="gaya"><option value="sederhana">Sederhana &amp; jelas</option><option value="analog">Pakai analogi sehari-hari</option><option value="singkat">Super singkat</option></select></div>
+</div>
+<label>API key AI (opsional — kosongkan untuk mode demo offline)</label>
+<input id="apikey" type="password" placeholder="sk-... (disimpan hanya di browser kamu)">
+<button onclick="buat()">✨ Buat Bahan Belajar</button>
+<button class="ghost" onclick="contoh()">Coba contoh lain</button>
+<p><small>Mode demo bekerja 100% offline di perangkatmu. Jika API key diisi, ringkasan dibuat model AI (OpenAI-compatible) langsung dari browser.</small></p>
+</div>
+
+<div class="card" id="hasil" style="display:none">
+<div class="tabs">
+<button class="tab on" onclick="tab('ringkas',this)">📝 Ringkasan</button>
+<button class="tab" onclick="tab('flash',this)">🃏 Flashcard</button>
+<button class="tab" onclick="tab('kuis',this)">❓ Kuis</button>
+<button class="tab" onclick="tab('rencana',this)">📅 Rencana 3 Hari</button>
+</div>
+<div id="p-ringkas" class="out"></div>
+<div id="p-flash" style="display:none"></div>
+<div id="p-kuis" style="display:none"></div>
+<div id="p-rencana" class="out" style="display:none"></div>
+<p id="skor" style="font-weight:700"></p>
+</div>
+</main>
+<footer>SatuLangkah AI — dibuat untuk ConstructEd 2026 • Belajar sedikit, tapi setiap hari.</footer>
+<script>
+const $=id=>document.getElementById(id);
+let flash=[],fi=0,skor=0,terjawab=0,totalQ=0;
+const contohList=[
+"Air berubah wujud karena suhu. Saat dipanaskan, air cair menguap menjadi gas. Saat didinginkan di bawah nol derajat, air membeku menjadi es. Siklus air di alam meliputi penguapan dari laut, pembentukan awan, hujan, dan aliran kembali ke sungai dan laut.",
+"Proklamasi kemerdekaan Indonesia dibacakan pada 17 Agustus 1945 oleh Soekarno didampingi Mohammad Hatta di Jakarta. Peristiwa ini menandai lahirnya negara Indonesia yang merdeka dari penjajahan. Teks proklamasi diketik oleh Sayuti Melik dan ditandatangani atas nama bangsa Indonesia."
+];let ci=0;
+function contoh(){$('materi').value=contohList[ci++%contohList.length];buat()}
+function kalimat(t){return t.replace(/\s+/g,' ').split(/(?<=[.!?])\s+/).filter(s=>s.length>25)}
+function kataKunci(t){const stop=new Set('yang dan di ke dari adalah ini itu untuk dengan pada tidak akan atau juga sebagai dalam oleh karena saat telah dapat lebih sangat ada menjadi'.split(' '));
+const f={};t.toLowerCase().replace(/[^a-zà-ÿ\s]/g,'').split(/\s+/).forEach(w=>{if(w.length>4&&!stop.has(w))f[w]=(f[w]||0)+1});
+return Object.entries(f).sort((a,b)=>b[1]-a[1]).slice(0,6).map(e=>e[0])}
+function tab(n,el){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));el.classList.add('on');
+['ringkas','flash','kuis','rencana'].forEach(p=>$('p-'+p).style.display=p===n?'block':'none')}
+async function buat(){
+ const t=$('materi').value.trim();if(t.length<40){alert('Tempel materi yang lebih panjang dulu ya.');return}
+ $('hasil').style.display='block';skor=0;terjawab=0;$('skor').textContent='';
+ const s=kalimat(t),kw=kataKunci(t),lvl=$('level').value,gaya=$('gaya').value;
+ let ringkas;
+ const key=$('apikey').value.trim();
+ if(key){$('p-ringkas').textContent='Meminta AI membuat ringkasan…';
+  try{const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+  body:JSON.stringify({model:'gpt-4o-mini',messages:[{role:'system',content:'Kamu guru yang ramah. Jelaskan dalam Bahasa Indonesia untuk siswa '+lvl+', gaya '+gaya+'.'},{role:'user',content:'Ringkas materi ini dalam 5 poin + 1 contoh sehari-hari:\n'+t}]})});
+  const j=await r.json();ringkas=j.choices[0].message.content}catch(e){ringkas='(AI tidak terjangkau, memakai mode offline)\n\n'+ringkasOffline(s,kw,lvl,gaya)}}
+ else ringkas=ringkasOffline(s,kw,lvl,gaya);
+ $('p-ringkas').textContent=ringkas;
+ // flashcards
+ flash=kw.map(k=>{const sent=s.find(x=>x.toLowerCase().includes(k))||s[0];
+  return{q:'Apa yang kamu ingat tentang “'+k+'”?',a:sent}});
+ fi=0;tampilFlash();
+ // quiz: cloze from sentences
+ const qs=s.slice(0,4).map(sent=>{const k=kw.find(x=>sent.toLowerCase().includes(x))||kw[0];
+  const soal=sent.replace(new RegExp(k,'i'),'_____');
+  const salah=kw.filter(x=>x!==k).slice(0,3);
+  const opts=[k,...salah].sort(()=>Math.random()-.5);
+  return{soal,opts,jawab:k}});
+ totalQ=qs.length;
+ $('p-kuis').innerHTML=qs.map((q,i)=>'<div class="q"><b>'+(i+1)+'. Lengkapi:</b> '+q.soal+
+  q.opts.map(o=>'<button class="opt" onclick="jawab(this,\''+o+'\',\''+q.jawab+'\')">'+o+'</button>').join('')+'</div>').join('');
+ $('p-rencana').textContent='📅 Rencana belajar 3 hari — topik: '+(kw[0]||'materi ini')+'\n\n'+
+ 'Hari 1 (10 menit): Baca ringkasan, tandai kata kunci: '+kw.join(', ')+'.\n'+
+ 'Hari 2 (10 menit): Mainkan semua flashcard sampai bisa menjawab tanpa membalik kartu.\n'+
+ 'Hari 3 (10 menit): Kerjakan kuis. Target skor 100%. Salah? Baca lagi kalimat aslinya, lalu ulangi besok.\n\n'+
+ '💡 Aturan SatuLangkah: berhenti saat timer habis. Sedikit tapi konsisten mengalahkan maraton semalam.';
+ $('hasil').scrollIntoView({behavior:'smooth'});
+}
+function ringkasOffline(s,kw,lvl,gaya){
+ const inti=s.slice(0,Math.min(4,s.length));
+ let h='🎯 Intinya (untuk siswa '+lvl+'):\n'+inti.map(x=>'• '+x).join('\n')+
+ '\n\n🔑 Kata kunci: '+kw.join(', ');
+ if(gaya==='analog')h+='\n\n🍳 Analogi: anggap materi ini resep masakan — kata kunci adalah bahan utamanya, dan kalimat inti adalah langkah memasaknya. Kuasai bahannya, langkahnya jadi mudah.';
+ if(gaya==='singkat')h='⚡ Versi super singkat:\n• '+inti[0]+'\n🔑 '+kw.slice(0,3).join(', ');
+ return h}
+function tampilFlash(){if(!flash.length)return;const f=flash[fi];
+ $('p-flash').innerHTML='<div class="flash"><div class="flash-in" id="fc" onclick="balik()">'+f.q+'<br><small>(klik untuk lihat jawaban)</small></div></div>'+
+ '<p style="text-align:center">Kartu '+(fi+1)+' / '+flash.length+'</p>'+
+ '<div class="row"><button class="ghost" onclick="geser(-1)">← Sebelumnya</button><button onclick="geser(1)">Berikutnya →</button></div>'}
+function balik(){$('fc').textContent=flash[fi].a}
+function geser(d){fi=(fi+d+flash.length)%flash.length;tampilFlash()}
+function jawab(el,pilih,benar){if(el.parentNode.dataset.done)return;el.parentNode.dataset.done=1;terjawab++;
+ if(pilih===benar){el.classList.add('right');skor++}else{el.classList.add('wrong');
+  [...el.parentNode.querySelectorAll('.opt')].find(o=>o.textContent===benar)?.classList.add('right')}
+ $('skor').textContent='Skor kuis: '+skor+' / '+totalQ+(terjawab===totalQ?(skor===totalQ?' 🎉 Sempurna! Kamu siap.':' — ulangi flashcard, lalu coba lagi ya.'):'')}
+</script></body></html>
